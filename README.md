@@ -1,17 +1,8 @@
 # MMD Poser
 
-**Pose MikuMikuDance (MMD) models on Android, Easy Poser style.**
-Import a `.pmx` / `.pmd` model, drag its joint dots or use sliders,
-apply pose presets and facial expressions, watch hair, skirt, and
-breast physics react, and export PNG references for drawing. Fully
-offline, in Indonesian or English.
+A small Android app for posing MMD models on your phone. Made as a learning project, works fully offline, UI in Indonesian or English.
 
-> **Ringkasan (Indonesia):** MMD Poser adalah aplikasi Android untuk
-> mempose model MMD langsung di HP, seperti Easy Poser / Magic Poser.
-> Import model `.pmx` / `.pmd`, seret titik sendi atau pakai slider,
-> pakai preset pose dan ekspresi wajah, lihat physics rambut, rok, dan
-> dada bergerak, lalu export PNG buat referensi gambar. Semua offline,
-> bahasa Indonesia atau English.
+> **Indonesia:** Aplikasi Android kecil buat mempose model MMD langsung di HP. Project belajar, semua offline, bahasa Indonesia atau English.
 
 Current version: **v2.5 "Bahasa"** (versionCode 17). Full history in
 [CHANGELOG.md](CHANGELOG.md).
@@ -162,8 +153,4 @@ Generated files (`web/app.js`, `web/sick-data.js`, `android/assets/`,
 
 ## License
 
-No license has been chosen for the MMD Poser source code yet; until
-the project owner adds one, default copyright applies. Third-party
-components keep their own licenses, listed in
-[NOTICE.md](NOTICE.md). Imported models remain their authors'
-property; follow each model author's terms.
+MMD Poser is released under the MIT License — see [LICENSE](LICENSE). Third-party components keep their own licenses; see [NOTICE.md](NOTICE.md). Imported models remain their authors' property; follow each model author's terms.
