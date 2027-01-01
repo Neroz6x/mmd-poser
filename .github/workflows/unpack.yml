@@ -1,0 +1,29 @@
+name: Unpack source
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack mmd-poser to repository root
+        run: |
+          set -eux
+          rm -rf /tmp/unpack
+          mkdir -p /tmp/unpack
+          unzip -q MMD-Poser-v2.5-source.zip -d /tmp/unpack
+          ls -la /tmp/unpack
+          test -d /tmp/unpack/mmd-poser
+          rm -rf /tmp/unpack/mmd-poser/.git
+          cp -a /tmp/unpack/mmd-poser/. ./
+          rm -f MMD-Poser-v2.5-source.zip
+          rm -f .github/workflows/unpack.yml
+          rmdir .github/workflows 2>/dev/null || true
+          rmdir .github 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Add MMD Poser v2.5 source files"
+          git push
