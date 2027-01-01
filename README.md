@@ -5,7 +5,6 @@ A small Android app for posing MMD models on your phone. Made as a learning proj
 > **Indonesia:** Aplikasi Android kecil buat mempose model MMD langsung di HP. Project belajar, semua offline, bahasa Indonesia atau English.
 
 Current version: v2.6 "Lambai" (versionCode 18). Full history in [CHANGELOG.md](CHANGELOG.md).
-[CHANGELOG.md](CHANGELOG.md).
 
 ## Preview
 
