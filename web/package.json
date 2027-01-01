@@ -1,0 +1,1 @@
+{"dependencies":{"@takahirox/three-mmd":"^0.1.4","esbuild":"^0.28.2","fflate":"^0.8.4","mmd-parser":"^1.1.4","three":"^0.186.1"},"description":"MMD Poser web app (bundled into the Android WebView APK)","name":"mmd-poser-web","private":true,"scripts":{"build":"esbuild src/main.js --bundle --minify --format=iife --external:fs --external:path --outfile=app.js"},"version":"2.5.0"}

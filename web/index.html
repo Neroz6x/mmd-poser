@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>MMD Poser</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#20242c;color:#f2f4f8}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column}
+  #topbar{display:flex;align-items:center;gap:5px;padding:7px;background:#171a20;z-index:5;flex-wrap:nowrap}
+  #topbar .title{font-weight:700;font-size:13.5px;margin-right:auto;padding-left:2px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #topbar .title small{display:block;font-weight:400;font-size:10px;color:#9aa4b5;overflow:hidden;text-overflow:ellipsis}
+  #topbar button{flex:0 0 auto;padding:8px;font-size:12.5px}
+  #langBar{display:flex;flex:0 0 auto;border:1px solid #3d4659;border-radius:10px;overflow:hidden}
+  #langBar button{border:0;border-radius:0;padding:8px 7px;font-size:12px;background:#262c39;min-height:40px}
+  #langBar button.on{background:#ff7a59;color:#fff;font-weight:700}
+  button{background:#2c3342;color:#f2f4f8;border:1px solid #3d4659;border-radius:10px;padding:8px 11px;font-size:13px;cursor:pointer;min-height:40px}
+  button:active{background:#3a4358}
+  button.primary{background:#ff7a59;border-color:#ff7a59;color:#fff;font-weight:700}
+  #stage{position:relative;flex:1;min-height:0;touch-action:none}
+  #stage canvas{display:block;width:100%;height:100%}
+  .dot{position:absolute;width:21px;height:21px;margin:-10.5px 0 0 -10.5px;border-radius:50%;
+       background:rgba(255,122,89,.85);border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5);
+       touch-action:none;z-index:3;cursor:grab}
+  /* bigger invisible hit area so dots are easy to grab on a phone */
+  .dot::before{content:"";position:absolute;inset:-10px;border-radius:50%}
+  .dot.sel{background:#ffd166;width:27px;height:27px;margin:-13.5px 0 0 -13.5px;z-index:4}
+  .dot::after{content:"";position:absolute;inset:6px;border-radius:50%;background:rgba(255,255,255,.9)}
+  #thirds{position:absolute;inset:0;pointer-events:none;z-index:3;
+    background:
+      linear-gradient(to right,transparent calc(33.33% - 1px),rgba(255,255,255,.45) 33.33%,transparent calc(33.33% + 1px)),
+      linear-gradient(to right,transparent calc(66.66% - 1px),rgba(255,255,255,.45) 66.66%,transparent calc(66.66% + 1px)),
+      linear-gradient(to bottom,transparent calc(33.33% - 1px),rgba(255,255,255,.45) 33.33%,transparent calc(33.33% + 1px)),
+      linear-gradient(to bottom,transparent calc(66.66% - 1px),rgba(255,255,255,.45) 66.66%,transparent calc(66.66% + 1px));}
+  .physDot{position:absolute;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;
+       border:1.5px solid rgba(0,0,0,.55);pointer-events:none;z-index:4}
+  #physLegend{display:none;position:absolute;left:8px;bottom:8px;z-index:6;background:rgba(0,0,0,.62);
+        color:#eef2f8;font-size:11.5px;line-height:1.55;padding:7px 10px;border-radius:9px;pointer-events:none;max-width:88%}
+  #fpsBox{display:none;position:absolute;left:8px;top:calc(56px + env(safe-area-inset-top));z-index:6;
+        background:rgba(0,0,0,.62);color:#b8f135;font-size:11.5px;padding:5px 8px;border-radius:8px;pointer-events:none;
+        font-variant-numeric:tabular-nums}
+  #hint{transition:opacity .6s;position:absolute;left:8px;bottom:8px;z-index:2;background:rgba(0,0,0,.45);color:#dfe6f2;
+        font-size:11px;line-height:1.5;padding:6px 9px;border-radius:9px;pointer-events:none;max-width:62%}
+  #status{position:absolute;top:62px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.65);
+          color:#fff;font-size:12px;padding:7px 12px;border-radius:999px;display:none;max-width:92%;text-align:center;pointer-events:none}
+  #modeBar{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:4px;
+           background:rgba(23,26,32,.88);border:1px solid #3d4659;border-radius:12px;padding:4px;max-width:96%}
+  #modeBar button{border-color:transparent;background:transparent;padding:8px 10px;font-size:12.5px;white-space:nowrap}
+  #modeBar button.on{background:#ff7a59;color:#fff;font-weight:700}
+  /* Clean camera / hidden UI: stage goes full screen for framing. Only a
+     small translucent mode bar, a PNG button, and (for manual hide) an eye
+     button to bring the UI back stay on screen. */
+  body.camClean #topbar,body.camClean #panel,body.camClean #hint,
+  body.uiHidden #topbar,body.uiHidden #panel,body.uiHidden #hint{display:none}
+  body.uiHidden #modeBar{opacity:.55;padding:2px}
+  /* Free camera: no mode bar / rotate button blocking the view at all,
+     just a small exit in the corner plus PNG (Kaito's request). */
+  body.camClean #modeBar{display:none}
+  #btnCamExit{display:none;position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:6;opacity:.75;
+    background:rgba(23,26,32,.85);border:1px solid #3d4659;border-radius:12px;padding:8px 12px;font-size:13px}
+  body.camClean #btnCamExit{display:block}
+  body.camClean #modeBar button,body.uiHidden #modeBar button{padding:6px 9px;font-size:12px;min-height:36px}
+  body.camClean #status,body.uiHidden #status{top:54px}
+  #btnShotFloat,#btnUiShow{display:none;position:absolute;z-index:6;opacity:.75;
+    background:rgba(23,26,32,.85);border:1px solid #3d4659;border-radius:12px;padding:8px 12px;font-size:13px}
+  #btnShotFloat{right:10px;bottom:calc(12px + env(safe-area-inset-bottom))}
+  #btnUiShow{left:10px;bottom:calc(12px + env(safe-area-inset-bottom))}
+  body.camClean #btnShotFloat,body.uiHidden #btnShotFloat{display:block}
+  body.uiHidden:not(.camClean) #btnUiShow{display:block}
+  #panel{background:#171a20;padding:8px 10px calc(10px + env(safe-area-inset-bottom));z-index:5}
+  #chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+  #chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;padding:7px 11px;border-radius:999px;background:#262c39;border:1px solid #39425400;font-size:12.5px;color:#cfd7e6;min-height:40px}
+  .chip.sel{background:#ff7a59;color:#fff;font-weight:700}
+  #selName{font-size:13px;font-weight:700;margin:2px 0 4px}
+  #selName span{color:#9aa4b5;font-weight:400;font-size:11px}
+  .sliderRow{display:flex;align-items:center;gap:8px;margin:3px 0}
+  .sliderRow label{width:76px;flex:0 0 auto;font-size:11.5px;color:#aeb9cc}
+  .sliderRow output{width:44px;text-align:right;font-size:11.5px;color:#ffd166;font-variant-numeric:tabular-nums}
+  input[type=range]{flex:1;accent-color:#ff7a59;height:32px;min-width:0}
+  #menu{display:none;position:absolute;left:8px;right:8px;bottom:8px;z-index:7;background:#222836;border:1px solid #3d4659;
+        border-radius:14px;padding:0 12px 14px;max-height:72%;overflow-y:auto;touch-action:pan-y;
+        overscroll-behavior:contain;box-shadow:0 10px 30px rgba(0,0,0,.5);-webkit-overflow-scrolling:touch}
+  #menuHeader{position:sticky;top:0;z-index:2;background:#222836;padding:10px 0 8px;border-bottom:1px solid #3d4659;margin-bottom:10px}
+  #menuHeader .headRow{display:flex;align-items:center;gap:6px}
+  #menuHeader .headTitle{font-weight:700;font-size:14px;margin-right:auto}
+  #btnMenuClose{min-width:44px;font-size:15px}
+  #menuNav{display:flex;gap:6px;overflow-x:auto;padding-top:8px;scrollbar-width:none}
+  #menuNav::-webkit-scrollbar{display:none}
+  #menuNav button{flex:0 0 auto;border-radius:999px;padding:8px 13px;font-size:12.5px;background:#262c39}
+  #menu h3{margin:14px 0 6px;font-size:12px;color:#9aa4b5;text-transform:uppercase;letter-spacing:.06em;scroll-margin-top:118px}
+  .rowBtns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+  .rowBtns button.on{background:#c2543a;border-color:#e8a184}
+  .rowBtns button{flex:1 1 30%;padding:8px 4px;font-size:12px}
+  #menu .sliderRow label{width:96px}
+  select,input[type=text]{width:100%;background:#171a20;color:#f2f4f8;border:1px solid #3d4659;border-radius:9px;padding:8px;font-size:13px;margin-bottom:6px;min-height:40px}
+  #fileInput{display:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div class="title">MMD Poser <span style="color:#e8a184;font-size:12px">v2.5 “Bahasa”</span><small id="modelName">Memuat model bawaan…</small></div>
+    <button id="btnImport" class="primary">📂 Import</button>
+    <span id="langBar"><button id="btnLangId" class="on">ID</button><button id="btnLangEn">EN</button></span>
+    <button id="btnShot">📸 PNG</button>
+    <button id="btnUi" aria-label="Sembunyikan UI">👁</button>
+    <button id="btnMenu">☰</button>
+  </div>
+  <div id="stage"><div id="thirds" style="display:none"></div>
+    <div id="modeBar">
+      <button data-mode="pose" class="on">Pose</button>
+      <button data-mode="geser">Geser model</button>
+      <button data-mode="kamera">Kamera</button>
+    </div>
+    <div id="status"></div>
+    <button id="btnCamExit" aria-label="Keluar kamera bebas">✕ Pose</button>
+    <button id="btnShotFloat">📸 PNG</button>
+    <button id="btnUiShow" aria-label="Tampilkan UI">👁 UI</button>
+    <div id="fpsBox">… FPS</div>
+    <div id="physLegend"></div>
+    <div id="hint">Seret titik = pose. 1 jari area kosong = geser kamera.<br>2 jari = putar + zoom. Mode Kamera = bebas tanpa tombol.</div>
+    <div id="chooser" style="display:none;position:absolute;inset:0;z-index:9;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:20px">
+      <div style="background:#222836;border:1px solid #3d4659;border-radius:16px;padding:16px;width:min(340px,92vw)">
+        <div style="font-weight:700;margin-bottom:4px">Ada beberapa model</div>
+        <div style="font-size:12px;color:#9aa4b5;margin-bottom:10px">Pilih satu yang mau dipose:</div>
+        <div id="chooserList" style="display:flex;flex-direction:column;gap:8px"></div>
+        <button id="chooserCancel" style="width:100%;margin-top:10px">Batal</button>
+      </div>
+    </div>
+    <div id="menu">
+      <div id="menuHeader">
+        <div class="headRow">
+          <div class="headTitle">Menu</div>
+          <button id="btnMenuClose" aria-label="Tutup menu">✕</button>
+        </div>
+        <div id="menuNav">
+          <button data-nav="secPose">Pose</button>
+          <button data-nav="secWajah">Wajah</button>
+          <button data-nav="secKarakter">Karakter</button>
+          <button data-nav="secKamera">Kamera</button>
+          <button data-nav="secTampilan">Tampilan</button>
+        </div>
+      </div>
+      <h3 id="secPose">Pose cepat</h3>
+      <div class="rowBtns">
+        <button data-preset="tpose">Pose dasar</button>
+        <button data-preset="santai">Santai</button>
+        <button data-preset="melambai">Melambai</button>
+      </div>
+      <div class="rowBtns" style="margin-top:6px">
+        <button data-preset="lari">Lari</button>
+        <button data-preset="duduk">Duduk</button>
+        <button data-preset="belaDiri">Bela diri</button>
+      </div>
+      <div class="rowBtns">
+        <button data-preset="jalan">Jalan</button>
+        <button data-preset="lompat">Lompat</button>
+        <button data-preset="idol">Idol</button>
+        <button data-preset="action">Action</button>
+        <button data-preset="dudukLantai">Duduk lantai</button>
+        <button data-preset="tidur">Tidur</button>
+      </div>
+      <h3>Pose</h3>
+      <div class="rowBtns">
+        <button id="btnMirror">⇋ Mirror</button>
+        <button id="btnReset">↺ Reset</button>
+        <button id="btnDots">Titik: ON</button>
+      </div>
+      <h3>Simpan pose</h3>
+      <input type="text" id="poseName" placeholder="Nama pose…">
+      <div class="rowBtns">
+        <button id="btnSavePose">Simpan</button>
+        <button id="btnLoadPose">Muat</button>
+        <button id="btnDelPose">Hapus</button>
+      </div>
+      <select id="poseList" style="margin-top:6px"></select>
+            <h3 id="secWajah">Ekspresi wajah</h3>
+      <div class="rowBtns">
+        <button data-expr="kedip">Kedip</button>
+        <button data-expr="senyum">Senyum</button>
+        <button data-expr="mulut">Mulut buka</button>
+        <button data-expr="resetExpr">Reset</button>
+      </div>
+      <select id="morphList" style="margin-top:6px"></select>
+      <div class="sliderRow"><label>Besaran</label><input type="range" id="morphVal" min="0" max="100" value="0"><output id="morphValOut">0%</output></div>
+      <h3>Pose &amp; motion MMD</h3>
+      <div class="rowBtns">
+        <button id="btnImportPose">Import .vpd/.vmd</button>
+        <button id="btnExportVpd">Export pose .vpd</button>
+      </div>
+      <div id="motionBox" style="display:none;margin-top:8px">
+        <div class="rowBtns">
+          <button id="btnPlayPause">⏸ Pause</button>
+          <button id="btnStopMotion">⏹ Stop</button>
+        </div>
+        <div class="sliderRow"><label id="motionTime">0:00</label><input type="range" id="motionSeek" min="0" max="1000" value="0"></div>
+        <div class="sliderRow"><label>Kecepatan</label>
+          <select id="motionSpeed" style="flex:1;margin:0">
+            <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option><option value="1.5">1.5×</option>
+          </select>
+        </div>
+      </div>
+            <h3 id="secKarakter">Karakter (maks. 3 model)</h3>
+      <div class="rowBtns">
+        <button id="btnChar1" class="on">Model 1</button>
+        <button id="btnChar2">Model 2</button>
+        <button id="btnChar3">Model 3</button>
+      </div>
+      <div class="rowBtns">
+        <button id="btnAddChar">+ Tambah model 2</button>
+        <button id="btnAddDefault">+ Model bawaan</button>
+        <button id="btnRemoveChar">Hapus model aktif</button>
+      </div>
+      <div class="sliderRow"><label>Geser X ↔</label><input type="range" id="charX" min="-150" max="150" value="0"><output id="charXOut">0</output></div>
+      <div class="sliderRow"><label>Geser Y ↕</label><input type="range" id="charY" min="-150" max="150" value="0"><output id="charYOut">0</output></div>
+      <div class="sliderRow"><label>Geser Z maju/mundur</label><input type="range" id="charZ" min="-150" max="150" value="0"><output id="charZOut">0</output></div>
+      <div class="sliderRow"><label>Putar badan</label><input type="range" id="charRot" min="-180" max="180" value="0"><output id="charRotOut">0°</output></div>
+      <div class="rowBtns">
+        <button id="btnResetPos">Reset posisi model aktif</button>
+      </div>
+      <h3>Aksesori di tangan</h3>
+      <div class="rowBtns">
+        <button id="btnAccL">Import ke tangan kiri</button>
+        <button id="btnAccR">Import ke tangan kanan</button>
+        <button id="btnAccRemove">Lepas aksesori</button>
+      </div>
+      <div class="sliderRow"><label>Geser aksesori</label><input type="range" id="accOff" min="-100" max="100" value="0"><output id="accOffOut">0</output></div>
+      <div class="sliderRow"><label>Putar aksesori</label><input type="range" id="accRot" min="-180" max="180" value="0"><output id="accRotOut">0°</output></div>
+      <div class="sliderRow"><label>Ukuran aksesori</label><input type="range" id="accScale" min="10" max="300" value="100"><output id="accScaleOut">100%</output></div>
+      <h3>Jari tangan</h3>
+      <div class="rowBtns">
+        <button id="btnFingerL" class="on">Tangan kiri</button>
+        <button id="btnFingerR">Tangan kanan</button>
+        <button id="btnFingerBoth">Keduanya</button>
+      </div>
+      <div class="rowBtns">
+        <button data-finger="terbuka">Terbuka</button>
+        <button data-finger="kepal">Kepal</button>
+        <button data-finger="peace">Peace</button>
+        <button data-finger="nunjuk">Nunjuk</button>
+        <button data-finger="pegang">Pegang</button>
+      </div>
+      <h3 id="secKamera">Kamera</h3>
+      <div class="rowBtns">
+        <button data-cam="depan">Depan</button>
+        <button data-cam="samping">Samping</button>
+        <button data-cam="belakang">Belakang</button>
+        <button data-cam="atas">Atas</button>
+        <button data-cam="wajah">Wajah</button>
+        <button data-cam="full">Full body</button>
+      </div>
+      <div class="rowBtns">
+        <button id="btnTurntable">Turntable: OFF</button>
+        <button id="btnExport8">Export 8 arah PNG</button>
+      </div>
+      <h3>Bantu gambar</h3>
+      <div class="rowBtns">
+        <button id="btnThirds">Garis thirds: OFF</button>
+        <button id="btnSilhouette">Siluet: OFF</button>
+      </div>
+      <h3>Gerak &amp; physics</h3>
+      <div class="rowBtns">
+        <button id="btnPhysics" class="on">Physics Bullet (import): ON</button>
+        <button id="btnIk" class="on">IK seret tangan/kaki: ON</button>
+        <button id="btnJiggle" class="on">Gravitasi rambut/rok/dada: ON</button>
+      </div>
+      <div class="rowBtns">
+        <button id="btnJumpTest">🦘 Tes physics: Lompat</button>
+      </div>
+      <div class="sliderRow"><label>Kekuatan jiggle</label><input type="range" id="jiggleStrength" min="0" max="200" value="100"><output id="jiggleStrengthOut">100%</output></div>
+      <div class="sliderRow"><label>Gravitasi</label><input type="range" id="gravity" min="0" max="200" value="100"><output id="gravityOut">100%</output></div>
+      <div class="sliderRow"><label>Ukuran dada (model bawaan)</label><input type="range" id="breastSize" min="0" max="200" value="120"><output id="breastSizeOut">120%</output></div>
+      <h3 id="secTampilan">Tampilan</h3>
+      <div class="rowBtns">
+        <button id="btnLangId2" class="on">ID · Indonesia</button>
+        <button id="btnLangEn2">EN · English</button>
+      </div>
+      <div class="rowBtns">
+        <button id="btnFps">Indikator FPS: OFF</button>
+      </div>
+      <div class="rowBtns">
+        <button data-bg="studio">Studio</button>
+        <button data-bg="putih">Putih</button>
+        <button data-bg="hitam">Hitam</button>
+        <button data-bg="transparan">Transparan</button>
+      </div>
+      <div class="sliderRow"><label>Cahaya</label><input type="range" id="lightAngle" min="-180" max="180" value="35"><output id="lightAngleOut">35°</output></div>
+      <div class="sliderRow"><label>FOV</label><input type="range" id="fov" min="20" max="70" value="40"><output id="fovOut">40°</output></div>
+      <h3>Model</h3>
+      <div class="rowBtns">
+        <button id="btnDefaultModel">Model bawaan</button>
+        <button id="btnCamReset">Reset kamera</button>
+      </div>
+    </div>
+  </div>
+  <div id="panel">
+    <div id="chips"></div>
+    <div id="selName">—</div>
+    <div class="sliderRow"><label>Maju/mundur</label><input type="range" id="rotX" min="-180" max="180" value="0"><output id="rotXOut">0°</output></div>
+    <div class="sliderRow"><label>Putar</label><input type="range" id="rotY" min="-180" max="180" value="0"><output id="rotYOut">0°</output></div>
+    <div class="sliderRow"><label>Samping</label><input type="range" id="rotZ" min="-180" max="180" value="0"><output id="rotZOut">0°</output></div>
+  </div>
+</div>
+<input type="file" id="fileInput" multiple>
+<script src="sick-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
