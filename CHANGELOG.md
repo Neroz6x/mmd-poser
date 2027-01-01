@@ -11,6 +11,23 @@ in the spirit of Easy Poser / Magic Poser. It was built iteratively
 from real on-device feedback, so many entries below are direct fixes
 for problems found while using the previous version.
 
+## [2.6 "Lambai"] - 2027-01-01 (versionCode 18)
+
+### Fixed
+- **Wave (Melambai) pose preset** now reads as an actual wave. The old
+  preset raised the arm almost straight over the head with a nearly
+  straight elbow, so it looked like raising a hand in class, and the
+  built-in model's wide sleeve covered the side of the head. The upper
+  arm now goes diagonally up and out, the elbow bends clearly so the
+  forearm rises beside the head, and the palm and fingers show. The
+  other arm stays relaxed and the head keeps its slight tilt. Verified
+  on the built-in model (T-pose rest) and on an imported A-pose PMX
+  model, front and side; rest-pose normalization and grounding are
+  unchanged, and the other 11 presets are untouched.
+- Preview screenshots in `docs/screenshots/` were retaken with looser
+  framing: the wave hand, the top of the head, and the jump-test
+  markers are no longer covered by the Pose mode bar.
+
 ## [2.5 "Bahasa"] - 2027-01-01 (versionCode 17)
 
 ### Added

@@ -1745,7 +1745,11 @@ $('btnCamExit').onclick = () => setMode('pose');
 const PRESETS = {
   tpose: {},
   santai: { armL: [0, 0, -70], armR: [0, 0, -70], elbowL: [12, 0, -2], elbowR: [12, 0, -2], head: [4, 0, 0] },
-  melambai: { armL: [0, 0, -70], elbowL: [12, 0, -2], armR: [0, 0, 148], elbowR: [0, 0, -30], wristR: [0, 0, -12], head: [0, -8, 6], chest: [0, -6, 0] },
+  // Wave: upper arm diagonal up-out, elbow bent so the forearm rises
+  // beside the head with the palm showing. The old samping 148 crossed
+  // the arm over the head with a nearly straight elbow, which read as
+  // raising a hand in class, and the wide sleeve covered the face.
+  melambai: { armL: [0, 0, -70], elbowL: [12, 0, -2], armR: [14, 0, 44], elbowR: [0, 0, 42], wristR: [0, 0, 14], head: [0, -8, 6], chest: [0, -6, 0] },
   lari: {
     center: [14, 0, 0], chest: [10, -14, 0], head: [-14, 8, 0],
     armL: [-50, -50, -70], elbowL: [95, 0, 0], armR: [50, -50, -70], elbowR: [85, 0, 0],

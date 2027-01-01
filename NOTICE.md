@@ -45,6 +45,6 @@ use and for images exported from the app.
 
 ## Project license
 
-No license has been chosen for the MMD Poser source code itself yet.
-Until the project owner adds one, default copyright applies: please
-ask before redistributing or reusing the code.
+The MMD Poser source code itself is released under the MIT License;
+see the [LICENSE](LICENSE) file. Third-party components above keep
+their own licenses.
